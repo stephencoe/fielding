@@ -7,3 +7,5 @@ The shell owns hash navigation, status presentation and one AbortController per 
 3. Add deterministic Playwright cases for success, denial, cancellation, late delivery and cleanup. Update the inventory assertion and check the production subpath.
 
 Future NFC or camera readers can follow the same consent pattern. Motion, vibration and environmental labs should bound buffers and include units. USB, serial and ESP32 sources need transport-specific provenance. For comparison and replay, retain original timestamps and shared session IDs, validate each schema and render without opening a live device. No runtime dependency on Hearth is required.
+
+A lab with its own document may set workbench to a relative directory and add its HTML entry to vite.config.ts. Register additionalCaptures for each extra schema with a source and payload validator. If jsonField is supplied, validate that field as bounded JSON before allowing inspection. Use the shared capture editor to keep session selection and persistence consistent.

@@ -40,6 +40,13 @@ function art(id: string) {
 const ready = (lab: Lab) => lab.required.every(available);
 async function panel(lab: Lab) {
   main.innerHTML = `<a href="#explore">← Explore</a><h1>${lab.title}</h1><section>${art(lab.id)}<p>${lab.description}</p><p>Requires ${lab.permission}. ${lab.guidance}</p><output></output><button disabled>Start</button> <button disabled>Stop</button></section>`;
+  if (lab.workbench) {
+    const link = document.createElement("a");
+    link.className = "workbench";
+    link.href = lab.workbench;
+    link.textContent = `Open ${lab.title} workbench →`;
+    element("section").querySelector("svg")?.after(link);
+  }
   const [begin, end] = main.querySelectorAll("button");
   const out = element("output");
   if (!ready(lab)) {

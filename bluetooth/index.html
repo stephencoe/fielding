@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bluetooth · Fielding</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <aside>
+      <div class="brand">
+        <b
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 5l14 13-7 5V1l7 5L5 19" /></svg></b
+        >Fielding <small>Bluetooth</small>
+      </div>
+      <nav aria-label="Workspace">
+        <a href="#devices"
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z" /></svg
+          >Devices</a
+        ><a href="#inspector"
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6M7 10h6m-3-3v6"
+            /></svg
+          >Inspector</a
+        ><a href="#lab"
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M9 3h6m-5 0v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3M8 14h8"
+            /></svg
+          >Lab</a
+        ><a href="#audit"
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6" /></svg
+          >Audit</a
+        ><a href="#browser"
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 4h20v14H2zM9 22h6m-3-4v4M2 8h20" /></svg
+          >Browser</a
+        >
+      </nav>
+      <div class="privacy">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6" /></svg
+        >Read-only workspace
+        <p>Data stays in this browser unless you export it.</p>
+      </div>
+    </aside>
+    <header>
+      <div class="fielding"><a href="../#bluetooth">← Fielding</a><a href="../#captures">Captures</a></div>
+      <div class="states">
+        <span id="scanState">Idle</span><span id="connection">Offline</span
+        ><a id="recordState" href="#lab">Not recording</a>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="start">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M3 12h18" /></svg
+          >Start scan</button
+        ><button type="button" hidden id="stop" disabled>Stop scan</button>
+        <button type="button" id="disconnect" hidden>Disconnect</button>
+      </div>
+    </header>
+    <dialog id="transfer">
+      <label
+        >Select and copy<textarea
+          id="transferText"
+          readonly
+          rows="10"
+        ></textarea>
+      </label>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+    <main tabindex="-1" id="main">
+      <p id="transferNotice" role="status"></p>
+      <div id="alerts" role="status">
+        <p id="status"></p>
+        <p id="operation"></p>
+      </div>
+      <div class="heading">
+        <div>
+          <h1 tabindex="-1" id="page">Devices</h1>
+          <p id="description"></p>
+        </div>
+        <div id="choose">
+          <button type="button" id="inspect">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5l14 13-7 5V1l7 5L5 19" /></svg
+            >Choose device
+          </button>
+        </div>
+      </div>
+      <div id="selection">
+        <label
+          >Selected device<select id="device">
+            <option value="">Select a device</option>
+          </select></label
+        >
+        <div id="summary"></div>
+      </div>
+      <div data-view="devices">
+        <section class="metrics">
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"
+              /></svg
+            ><strong id="total">0</strong>Devices
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 20v-3m5 3v-7m6 7V9m6 11V4" /></svg
+            ><strong id="active">0</strong>Active (10s)
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M2 12h5l3-8 4 16 3-8h5" /></svg
+            ><strong id="packets">0</strong>Packets
+          </div>
+        </section>
+        <section id="ads">
+          <div class="line">
+            <h2>Device catalogue <small id="count"></small></h2>
+            <details id="tools">
+              <summary>Manage</summary>
+              <button type="button" id="export">Export scan JSON</button
+              ><button type="button" id="clear">Clear live data</button
+              ><button type="button" id="catalogExport">Export catalogue</button
+              ><button type="button" id="erase">Clear saved profiles</button>
+            </details>
+          </div>
+          <div class="filters">
+            <label
+              >Search devices
+              <input
+                id="filter"
+                placeholder="Name, label, room or UUID"
+                type="search"
+            /></label>
+            <label
+              >Show<select id="kind">
+                <option value="visible">Visible devices</option>
+                <option value="all">All (including ignored)</option>
+                <option value="favourite">Favourites</option>
+                <option value="unidentified">Unidentified</option>
+                <option value="ignored">Ignored</option>
+                <option value="saved">Saved</option>
+                <option value="seen">Observed</option>
+                <option value="connected">Connected</option>
+              </select></label
+            >
+            <details>
+              <summary>Sort & filter</summary>
+              <label
+                >Minimum RSSI
+                <input
+                  id="threshold"
+                  type="number"
+                  min="-127"
+                  max="0"
+                  value="-127" /></label
+              ><label
+                >Sort by
+                <select id="sort">
+                  <option value="label">Label</option>
+                  <option value="stable" selected>Discovery order</option>
+                  <option value="signal">Average signal</option>
+                  <option value="packets">Packet count</option>
+                  <option value="recent">Last seen</option>
+                </select></label
+              >
+            </details>
+          </div>
+          <div id="devices"></div>
+          <div id="empty">
+            <b
+              ><svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 5l14 13-7 5V1l7 5L5 19" /></svg
+            ></b>
+            <h3 id="emptyTitle">No devices yet</h3>
+            <p id="hint"></p>
+            <a href="#browser">Browser diagnostics →</a>
+          </div>
+        </section>
+        <section>
+          <details>
+            <summary>Device access & service permissions</summary>
+            <p>
+              Only inspect devices you own or have permission to use. Select
+              services before opening the chooser.
+            </p>
+            <div id="standard"></div>
+            <label
+              >Additional service UUIDs, comma separated<input
+                id="services"
+                placeholder="180f, 180a"
+            /></label>
+            <button type="button" id="reuse">List authorised devices</button>
+          </details>
+        </section>
+      </div>
+      <div data-view="inspector">
+        <div class="actions">
+          <button type="button" id="grant">Choose again for service access</button
+          ><button type="button" id="connect" class="primary">Connect GATT</button
+          ><button type="button" id="watch">Watch advertisements</button
+          ><button type="button" id="unwatch">Stop watch</button>
+        </div>
+        <details id="fieldingCapture">
+          <summary>Save observation to Fielding</summary>
+          <p>Freeze the current evidence, including device identifiers, signal data and any GATT results. No new device requests are made.</p>
+          <button type="button" id="freeze">Prepare observation</button>
+          <p id="frozen" role="status"></p>
+        </details>
+        <nav class="tabs" aria-label="Inspector">
+          <a href="#inspector">Matrix</a><a href="#gatt">GATT</a
+          ><a href="#profile">Profile</a><a href="#signal">Signal</a>
+        </nav>
+        <div data-panel="inspector" id="deviceMatrix"></div>
+        <section data-panel="gatt">
+          <h2>Services & characteristics</h2>
+          <p id="gattEmpty">Connect to inspect authorised services.</p>
+          <label
+            >Integer order at offset zero<select id="order">
+              <option>Little endian</option>
+              <option>Big endian</option>
+            </select></label
+          >
+          <button type="button" id="readAll">Read accessible values (max 64)</button>
+          <div id="gatt"></div>
+          <a href="#audit">Benchmark results →</a>
+        </section>
+        <section data-panel="profile">
+          <details>
+            <summary>Identity & fingerprints</summary>
+            <pre id="identity"></pre>
+          </details>
+          <details>
+            <summary>Local profile</summary>
+            <label>Label<input id="label" maxlength="80" /></label
+            ><label>Room<input id="room" maxlength="80" /></label
+            ><label>Notes<input id="notes" maxlength="1000" /></label>
+            <label
+              ><input type="checkbox" id="confirmed" />I confirmed this device
+              identity</label
+            ><button type="button" id="save">Save profile</button
+            ><button type="button" id="remove">Delete profile</button>
+            <p id="storage" role="status"></p>
+          </details>
+          <details>
+            <summary>Identity evidence</summary>
+            <p>
+              Save a label first. Record a starting point, move nearby or
+              power-cycle your own device, then record the outcome. Vendor IDs
+              and signal changes are clues only. Confirm identity separately
+              above.
+            </p>
+            <label
+              >Action<select id="identityKind">
+                <option>Before</option>
+                <option>Power cycle</option>
+                <option>Proximity</option>
+              </select></label
+            ><label
+              >Observation<input id="identityNote" maxlength="200" /></label
+            ><button type="button" id="identityAdd">Record observation</button>
+            <pre id="identityLog"></pre>
+          </details>
+          <div id="archive"></div>
+        </section>
+        <div data-panel="signal">
+          <section>
+            <h2>Signal diagnostics</h2>
+            <p class="muted">Relative signal only. Select your own devices.</p>
+            <label
+              >Find device (green)<select id="target">
+                <option value="">Choose a device</option>
+              </select></label
+            ><meter id="meter" min="0" max="1" value="0"></meter>
+            <p id="finder-info"></p>
+            <button type="button" id="sound">Enable finder sound</button
+            ><label
+              >Compare device (blue)<select id="other">
+                <option value="">Choose a device</option>
+              </select></label
+            ><canvas id="comparison" width="640" height="160"></canvas>
+            <p class="muted">Last 60 seconds · −110 to −30 dBm</p>
+          </section>
+        </div>
+      </div>
+      <div data-view="lab">
+        <section id="experiments">
+          <h2>Experiment recorder</h2>
+          <p>
+            Record the selected device only. Stops at 200 events or when hidden.
+            Snapshots capture the latest observed bytes.
+          </p>
+          <button type="button" id="record">New baseline</button
+          ><button type="button" id="snapshot">Snapshot</button
+          ><button type="button" id="finish">Stop recording</button>
+          <label
+            >Event<input
+              id="note"
+              maxlength="160"
+              placeholder="e.g. button pressed" /></label
+          ><button type="button" id="mark">Add marker</button>
+          <p id="progress" role="status"></p>
+          <label
+            >Replay event<input
+              type="range"
+              id="timeline"
+              min="0"
+              max="0"
+              value="0"
+          /></label>
+          <label>Event history<select id="events"></select></label>
+          <div id="diff"></div>
+          <details>
+            <summary>Raw event & baseline differences</summary>
+            <pre id="event"></pre>
+          </details>
+          <button type="button" id="download">Export experiment</button>
+          <label
+            >Import experiment JSON<input
+              id="upload"
+              type="file"
+              accept=".json"
+          /></label>
+        </section>
+        <section>
+          <h2>Session comparison</h2>
+          <button type="button" id="baseline">Save baseline & clear</button
+          ><button type="button" id="compare">Compare current scan</button>
+          <pre id="comparison-result"></pre>
+          <p class="muted">
+            In-memory only. Rotating device identifiers may appear as new
+            devices.
+          </p>
+        </section>
+      </div>
+      <div data-view="audit">
+        <section>
+          <details>
+            <summary>Benchmark an owned device</summary>
+            <p>
+              Time one normal connection or three spaced reads. Cancel
+              disconnects the device.
+            </p>
+            <button type="button" id="timeConnect">Time connection</button
+            ><button type="button" id="cancelBench">Cancel benchmark</button>
+            <pre id="timings"></pre>
+          </details>
+        </section>
+        <div id="auditMatrix"></div>
+      </div>
+      <div data-view="browser">
+        <section>
+          <h2>Browser diagnostics</h2>
+          <p id="support"></p>
+          <button type="button" id="availability">Check adapter</button>
+          <details>
+            <summary>API support</summary>
+            <pre id="capabilities"></pre>
+          </details>
+        </section>
+        <div id="browserMatrix"></div>
+      </div>
+      <section id="matrix">
+        <h2>Capability matrix</h2>
+        <p id="subject"></p>
+        <p class="muted">
+          Only authorised services are visible. Unknowns may reflect browser
+          limits. Expand a row for sources and raw observations.
+        </p>
+        <label hidden
+          >View<select id="scope">
+            <option>Device</option>
+            <option>Browser</option>
+            <option>Audit</option>
+          </select></label
+        >
+        <label>Compare with<select id="against"></select></label>
+        <div class="filters">
+          <label
+            >Status<select id="state">
+              <option value="">All statuses</option>
+            </select></label
+          >
+          <label
+            >Search evidence<input
+              id="search"
+              type="search"
+              placeholder="UUID, hex or error"
+          /></label>
+        </div>
+        <details>
+          <summary>Save, report or export</summary>
+          <label
+            >Session or firmware label<input id="revision" maxlength="80"
+          /></label>
+          <button type="button" id="capture">Save matrix to labelled profile</button>
+          <button type="button" id="pairing">I saw a pairing prompt</button>
+          <button type="button" id="json">Export matrix JSON</button
+          ><button type="button" id="report">Readable report</button>
+          <p id="notice" role="status"></p>
+        </details>
+        <p id="audit"></p>
+        <p id="rowCount"></p>
+        <div id="rows"></div>
+        <a href="#gatt">Inspect GATT</a> ·
+        <a href="#lab">Experiment history</a>
+      </section>
+    </main>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

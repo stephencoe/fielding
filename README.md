@@ -14,7 +14,7 @@ Select GitHub Actions as the Pages source before merging to main. CI deploys dis
 
 Use HTTPS or localhost. Browser, OS and site policies can hide APIs. Start requests access for one instrument. Bluetooth selection may leave a browser grant. Stop cannot dismiss the system chooser, but discards its result. Revoke grants in browser settings. Only the theme and explicitly saved captures persist. No analytics, backend or sensor uploads. The initial live checks do not cover full lab parity. Use Save reading to keep the latest fix, selected device name or relative level in IndexedDB. Each Start creates a session ID. Name a session on first save or select a previous one to combine readings across labs. In Captures, filter by session and scrub through matching observations in chronological order without reopening sensors. CSV exports the filtered rows, with units in payload keys and text formula prefixes escaped. The timestamp records when Fielding received the reading. No raw audio is retained. Search and delete from Captures. Browser site data removal also erases captures. Other apps on the same Pages origin can access this storage.
 
-Export one snapshot as JSON or YAML 1.2 (JSON syntax). Import supports Fielding v1 and v2 files up to 64 KiB, with confirmation and duplicate ID rejection. Source labels are self-reported. Keep location and device information private. Older snapshots acquire a blank session name on read. The original IndexedDB records remain unchanged.
+Export one snapshot as JSON or YAML 1.2 (JSON syntax). Import supports Fielding v1 and v2 files up to 1 MiB, with confirmation and duplicate ID rejection. Source labels are self-reported. Keep location and device information private. Older snapshots acquire a blank session name on read. The original IndexedDB records remain unchanged.
 
 ## Android Chrome checklist (physical verification pending)
 
@@ -22,3 +22,12 @@ Export one snapshot as JSON or YAML 1.2 (JSON syntax). Import supports Fielding 
 - Deny and grant each permission. Cancel the Bluetooth chooser, then select an authorised peripheral. Verify no GATT connection.
 - Compare quiet and loud relative microphone levels. Stop, navigate and background the page. Verify the microphone indicator clears and resuming requires Start.
 - Outdoors verify coordinates, accuracy, missing altitude and location shutdown. Inspect network traffic and storage for accidental persistence or transmission.
+
+## Transfer existing observations
+
+Use Geo Lab’s JSON export or BLE Lab’s catalogue export. In Fielding, open Captures and select the file. Check the record count and scope before confirming. Keep your original backup. Nothing reads a sibling application’s database.
+
+- Geo Lab v1 imports saved surveys, using survey time, bearing and original reference. Sensor samples remain in the source file.
+- BLE Lab v4 imports saved profiles using last-seen time. Favourites and ignored states are historical metadata. No grants transfer, no connections start and no device state changes. Scan and experiment logs are outside this format.
+- The importer retains the original record as inert JSON, including any coordinates, identifiers and notes. CSV and JSON exports can contain this material. Treat source claims as unverified.
+- Files are limited to 1 MiB and 500 records. A malformed row, oversized converted record or duplicate ID cancels the whole batch. Identical legacy records use the same ID on repeat import. Changed records can create new observations. Delete individual captures in Captures.

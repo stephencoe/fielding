@@ -12,7 +12,9 @@ Select GitHub Actions as the Pages source before merging to main. CI deploys dis
 
 ## Privacy and scope
 
-Use HTTPS or localhost. Browser, OS and site policies can hide APIs. Start requests access for one instrument. Bluetooth selection may leave a browser grant. Stop cannot dismiss the system chooser, but discards its result. Revoke grants in browser settings. Only the theme is persisted. No analytics, backend or sensor uploads. The initial live checks do not cover full lab parity. Storage, export and replay are planned in issue #3.
+Use HTTPS or localhost. Browser, OS and site policies can hide APIs. Start requests access for one instrument. Bluetooth selection may leave a browser grant. Stop cannot dismiss the system chooser, but discards its result. Revoke grants in browser settings. Only the theme and explicitly saved captures persist. No analytics, backend or sensor uploads. The initial live checks do not cover full lab parity. Use Save reading to keep the latest fix, selected device name or relative level in IndexedDB. Each Start creates a session ID. The timestamp records when Fielding received the reading. No raw audio is retained. Search and delete from Captures. Browser site data removal also erases captures. Other apps on the same Pages origin can access this storage.
+
+Export one snapshot as JSON or YAML 1.2 (JSON syntax). Import supports these Fielding v1 files up to 64 KiB, with confirmation and duplicate ID rejection. Source labels are self-reported. Keep location and device information private. Legacy formats, replay and tabular CSV remain tracked in #3.
 
 ## Android Chrome checklist (physical verification pending)
 

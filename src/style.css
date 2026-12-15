@@ -166,6 +166,10 @@ button {
   padding: 12px 24px;
   cursor: pointer;
 }
+section button {
+  margin: 4px 4px 4px 0;
+  padding: 10px 16px;
+}
 button:disabled {
   opacity: 0.45;
 }
@@ -202,4 +206,36 @@ button:disabled {
   .row small {
     text-align: right;
   }
+}
+form {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0;
+}
+input,
+textarea {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+}
+section {
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

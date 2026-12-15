@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
-import { afterEach } from "node:test";
-
-afterEach((t) => {
-  if (process.env.CI && t.error) console.error("::error::" + String(t.error).replaceAll("\n", " "));
-});
-
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { snapshot, valid } from "../src/captures.ts";
 import { labs } from "../src/core.ts";
+
+afterEach((t) => {
+  if (process.env.CI && t.error) console.error(`::error::${String(t.error).replaceAll("\n", " ")}`);
+});
 
 test("unique registration and drivers", async () => {
   assert.equal(new Set(labs.map((l) => l.id)).size, 3);
@@ -74,9 +73,71 @@ test("mobile navigation, consent and cleanup", async (t) => {
   await open("bluetooth");
   await click("Start");
   await page.getByText(/Selected · Synthetic/).waitFor();
+  await page.getByLabel("Capture name").fill("<b>Field trial</b>");
+  await page.getByLabel("Tags").fill("garden");
+  await click("Save reading");
+  await page.getByText("Saved on this device").waitFor();
+  await click("Capabilities");
+  await page.getByText("Device selected").waitFor();
+  await click("Captures");
+  await page.getByText("<b>Field trial</b>", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText("<b>Field trial</b>", { exact: true }).waitFor();
+  assert.equal(await page.locator("section b").count(), 0);
+  const search = page.getByLabel("Search captures");
+  await search.fill("absent");
+  await page.getByText("No matches").waitFor();
+  await search.fill("garden");
+  await click("Inspect JSON");
+  const raw = await page.locator("pre").innerText();
+  assert.equal(JSON.parse(raw).payload.name, "Synthetic beacon");
+  page.on("dialog", (d) => d.accept());
+  await click("Delete");
+  await page.getByText("No saved observations").waitFor();
+  const upload = () =>
+    page.locator('input[type="file"]').setInputFiles({
+      name: "capture.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(raw),
+    });
+  await upload();
+  await page.getByText("Imported", { exact: true }).waitFor();
+  await upload();
+  await page.getByText(/Import failed/).waitFor();
+  assert.equal(await page.locator("section").count(), 1);
   await click("Capabilities");
   await page.locator(".row").first().waitFor();
-  await page.getByText("Device selected").waitFor();
   assert.equal(await page.locator(".row").count(), 12);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+});
+test("capture schemas reject invalid or extra data", () => {
+  const session = crypto.randomUUID();
+  const data = {
+    geo: { latitude: 12, longitude: 20, accuracyM: 1, altitudeM: null },
+    audio: { dBFS: -23 },
+    bluetooth: { name: "Test" },
+  };
+  for (const lab of labs) {
+    const item = snapshot(lab, session, data[lab.id]);
+    assert.ok(valid(item));
+    for (const invalid of [
+      { version: 2 },
+      { timestamp: "bad" },
+      { session: "bad" },
+      { payload: {} },
+      { extra: 1 },
+      { payload: { ...item.payload, raw: [] } },
+    ])
+      assert.equal(valid({ ...item, ...invalid }), false);
+  }
+  assert.equal(
+    valid(
+      snapshot(
+        labs.find((l) => l.id === "geo"),
+        session,
+        { ...data.geo, latitude: 91 },
+      ),
+    ),
+    false,
+  );
 });

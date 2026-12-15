@@ -49,24 +49,35 @@ async function panel(lab: Lab) {
   }
   const [begin, end] = main.querySelectorAll("button");
   const out = element("output");
-  if (!ready(lab)) {
-    out.textContent = "Required API unavailable here.";
-    return;
-  }
-  const update = editor(element("section"));
+  const host = element("section");
   const driver = await lab.load();
   if (!begin.isConnected) return;
   let controller: AbortController | undefined;
+  let auxiliaryActive = false;
+  const release = driver.mount?.(host, (active) => {
+    auxiliaryActive = active;
+    end.disabled = !active && !controller;
+  });
+  if (!ready(lab)) {
+    stop = () => release?.();
+    end.onclick = stop;
+    out.textContent = "Required API unavailable here.";
+    return;
+  }
+  const update = editor(host);
   function finish(message = "Stopped") {
     update();
     controller?.abort();
     controller = undefined;
     begin.disabled = false;
-    end.disabled = true;
+    end.disabled = !auxiliaryActive;
     out.textContent = message;
   }
   finish("Idle");
-  stop = () => finish();
+  stop = () => {
+    finish();
+    release?.();
+  };
   end.onclick = stop;
   begin.onclick = async () => {
     const session = crypto.randomUUID();
@@ -77,17 +88,21 @@ async function panel(lab: Lab) {
     end.disabled = false;
     out.textContent = "Waiting for access or data…";
     try {
-      await driver.start((value, payload) => {
-        if (signal.aborted) return;
-        if (!payload) {
-          finish(value);
-          return;
-        }
-        results.set(lab.id, lab.selection ? "Device selected" : "Measured");
-        if (lab.selection) finish(`Selected · ${value}`);
-        else out.textContent = `Live · ${value}`;
-        update(snapshot(lab, session, payload));
-      }, signal);
+      await driver.start(
+        (value, payload) => {
+          if (signal.aborted) return;
+          if (!payload) {
+            finish(value);
+            return;
+          }
+          results.set(lab.id, lab.selection ? "Device selected" : "Measured");
+          if (lab.selection) finish(`Selected · ${value}`);
+          else out.textContent = `Live · ${value}`;
+          update(snapshot(lab, session, payload));
+        },
+        signal,
+        host,
+      );
     } catch (error) {
       if (signal.aborted) return;
       const status =

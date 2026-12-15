@@ -8,7 +8,13 @@ A local-first browser toolkit for exploring physical devices, signals and enviro
 
 Use Node 24 and Chromium. Run `npm ci`, then `npm run dev` and open the displayed origin under /fielding/. Run `npm run lint && npm run check && npm test && npm run build`. Set CHROME_PATH if Chromium is outside /usr/bin/chromium. Vite handles modules and static output, Biome formats and lints, and Playwright Core tests with installed Chromium. There are no runtime packages.
 
-Select GitHub Actions as the Pages source before merging to main. CI deploys dist after verification. The workflow and tooling follow stephencoe/geo-lab (437c2d7). The audio level follows the RMS calculation in stephencoe/audio-lab (5a7eb04).
+Select GitHub Actions as the Pages source before merging to main. CI deploys dist after verification. The workflow and tooling follow stephencoe/geo-lab (437c2d7). Audio instruments adapt the DSP, canvas plots and tone generator from [Stephen Coe’s Audio Lab](https://github.com/stephencoe/audio-lab/tree/5a7eb04).
+
+## Audio
+
+Open Audio and press Start for a live waveform, spectrum and rolling spectrogram. Select 2 kHz, 8 kHz or the full band. The strongest FFT bin above −85 dBFS from 20 Hz up is a frequency estimate, not necessarily pitch. Microphone processing and bandwidth vary by device. RMS uses a −160 dBFS floor for silence. Readings are relative and cannot establish environmental SPL.
+
+Save reading keeps RMS, dominant frequency (or null), sample rate and FFT size. Waveforms stay in memory. The independent tone generator starts at gain 0.02 and caps gain at 0.1. Keep speaker volume low and avoid headphones. Stop all, navigation or hiding the page releases both instruments.
 
 ## Bluetooth workbench
 

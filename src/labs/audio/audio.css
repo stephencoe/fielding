@@ -1,0 +1,38 @@
+.instruments canvas {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  background: #0b1b20;
+}
+.instruments h2 {
+  font-size: 20px;
+  margin: 22px 0 10px;
+}
+.instruments output {
+  color: var(--accent);
+  padding: 12px 0;
+  font-size: clamp(16px, 3.8vw, 22px);
+}
+.instruments summary {
+  font-weight: 650;
+}
+.generator {
+  border-top: 1px solid var(--rule);
+  margin-top: 20px;
+}
+.instruments form {
+  margin-top: 12px;
+}
+.instruments #tone-status {
+  font-weight: 600;
+  color: var(--accent);
+}
+.instruments #gain {
+  accent-color: var(--accent);
+  padding-inline: 0;
+}
+@media (max-width: 480px) {
+  .instruments {
+    padding: 16px;
+  }
+}

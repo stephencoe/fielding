@@ -18,7 +18,7 @@ export function route(hash) {
       matrix: "inspector",
       top: "devices",
     }[name] ?? name;
-  const view = ["profile", "signal", "gatt"].includes(panel)
+  const view = ["profile", "signal", "gatt", "diagnostics"].includes(panel)
     ? "inspector"
     : Object.hasOwn(pages, panel)
       ? panel

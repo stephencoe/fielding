@@ -1,5 +1,4 @@
 import { mountObservation } from "../../src/labs/observation.ts";
-
 import { changes, chart, describe, services } from "./dashboard.js";
 import { bytes, decode } from "./decoders.js";
 import { compare, Diagnostics } from "./diagnostics.js";
@@ -23,6 +22,7 @@ import {
 import { hex, observe } from "./model.js";
 import { call, capabilities, failure, Link, Scanner } from "./scanner.js";
 import { catalogue, interpret, profile, Recorder } from "./session.js";
+import { initSuite } from "./suite-ui.js";
 import {
   branch,
   catalogueRow,
@@ -43,7 +43,9 @@ const $ = (id) => document.getElementById(id);
 const records = new Map(),
   rows = new Map();
 let dirty = false;
+let diagnosticFeed;
 const scanner = new Scanner((event) => {
+  diagnosticFeed?.(event);
   const id = event.device.id;
   if (!records.has(id) && records.size >= 500) return;
   const previous = records.get(id);
@@ -339,6 +341,7 @@ function stop() {
 }
 $("stop").onclick = stop;
 function release() {
+  suite.cancel();
   try {
     stop();
   } finally {
@@ -377,7 +380,10 @@ $("sort").onchange = render;
 setInterval(() => {
   if (dirty || records.size || saved.size) render();
   else updateBar();
-  if (scanner.scan && !scanner.scan.active) stop();
+  if (scanner.scan && !scanner.scan.active) {
+    if (diagnosticFeed) suite.cancel();
+    stop();
+  }
 }, 750);
 $("export").onclick = () => {
   const data = Array.from(records.values(), ({ id, sum, samples, timedSignal, ...rest }) => rest);
@@ -458,7 +464,11 @@ action(async () => {
     () => ({ decoded: "IndexedDB v4" }),
     { provenance: "IndexedDB" },
   );
-  for (const item of await db("getAll")) saved.set(item.id, item);
+  for (const item of await db("getAll")) {
+    saved.set(item.id, item);
+    suite.restore(item);
+  }
+  suite.refresh();
   refresh();
   for (const key of ["save", "erase", "remove", "catalogExport"]) $(key).disabled = false;
 }, storage)();
@@ -524,6 +534,7 @@ for (const key of ["remove", "erase"])
       target = id;
     if (!confirm(all ? "Clear all saved profiles?" : "Delete selected profile?")) return;
     await db(all ? "clear" : "delete", all ? undefined : target);
+    suite.forget(all ? null : target);
     if (all) saved.clear();
     else saved.delete(target);
     select("");
@@ -574,6 +585,7 @@ function select(key) {
   if (records.has(id)) advertisement(records.get(id), devices.get(id));
   updateServices();
   focusDevice(key, devices.get(key));
+  suite.reset();
 }
 function openDevice(key) {
   if (key !== id) select(key);
@@ -640,7 +652,7 @@ async function choose(target) {
       ),
     () => ({ decoded: { optionalServices } }),
   );
-  if (token !== generation || document.hidden) return;
+  if (token !== generation || document.hidden || suite.active()) return;
   if (link && link.device !== d && link.device.id === d.id) shutdown();
   devices.set(d.id, d);
   openDevice(d.id);
@@ -1060,13 +1072,33 @@ function updateBar() {
   sessionBar({
     scan: !!scanner.scan?.active,
     waiting: $("start").disabled,
-    connected: !!link?.device.gatt?.connected,
+    connected: !!devices.get(id)?.gatt?.connected,
     watch: !!link?.watching,
     recording: rec.active,
     count: rec.events.length,
     hasLink: !!link,
   });
 }
+const suite = initSuite({
+  selection: () => ({ id, device: devices.get(id), profile: saved.get(id) }),
+  occupied: () => !!(link || bench || rec.active || ($("start").disabled && !scanner.scan?.active)),
+  feed(listener) {
+    if (!scanner.scan?.active) return null;
+    diagnosticFeed = listener;
+    return () => {
+      diagnosticFeed = null;
+    };
+  },
+  async save(key, apply) {
+    const entry = await db("update", { id: key, apply });
+    saved.set(entry.id, entry);
+    refresh();
+  },
+  download,
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#diagnostics") suite.cancel();
+});
 const support = capabilities();
 $("support").textContent = support.requestLEScan
   ? "Start a scan or choose a device to inspect."

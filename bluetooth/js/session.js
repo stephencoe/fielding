@@ -43,6 +43,7 @@ export function profile(old = {}, fields = {}, r = {}) {
     state: fields.state ?? old.state ?? "default",
     confirmed: fields.confirmed ?? old.confirmed ?? false,
     identity: fields.identity ?? old.identity ?? [],
+    reports: old.reports ?? [],
     snapshots: old.snapshots ?? [],
   };
 }
@@ -74,6 +75,24 @@ export async function catalogue() {
       const tx = db.transaction("devices", method === "getAll" ? "readonly" : "readwrite");
       const store = tx.objectStore("devices");
       // Never resurrect a profile deleted in another tab or overwrite its edits.
+      if (method === "update") {
+        const read = store.get(arg.id);
+        let updated, problem;
+        read.onsuccess = () => {
+          try {
+            if (!read.result)
+              throw Error("Profile was deleted. Export this session before leaving.");
+            updated = arg.apply(read.result);
+            store.put(updated);
+          } catch (error) {
+            problem = error;
+            tx.abort();
+          }
+        };
+        tx.oncomplete = () => resolve(updated);
+        tx.onabort = () => reject(problem ?? tx.error);
+        return;
+      }
       const r =
         method === "observe"
           ? store.get(arg.id)

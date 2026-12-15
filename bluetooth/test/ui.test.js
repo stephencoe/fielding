@@ -4,7 +4,7 @@ import test from "node:test";
 import { catalogueRow, describeDevice, route, signalText } from "../js/ui.js";
 
 test("navigation maps all inspector panels to a single device scope", () => {
-  for (const panel of ["inspector", "profile", "gatt", "signal"]) {
+  for (const panel of ["inspector", "profile", "gatt", "signal", "diagnostics"]) {
     assert.deepEqual(route(`#${panel}`), {
       view: "inspector",
       panel,
@@ -38,7 +38,7 @@ test("workspace controls are unique and mounted for all modules", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, new Set(ids).size);
-  for (const file of ["app", "matrix", "ui", "diagnostics"]) {
+  for (const file of ["app", "matrix", "ui", "diagnostics", "suite-ui"]) {
     const source = readFileSync(new URL(`../js/${file}.js`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/(?:\$|getElementById)\(["']([^"']+)["']\)/g))
       assert.ok(ids.includes(key), `${file} needs ${key}`);

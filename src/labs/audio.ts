@@ -1,7 +1,5 @@
-export async function start(
-  report: (v: string, interrupted?: boolean) => void,
-  signal: AbortSignal,
-) {
+import type { Report } from "../captures.ts";
+export async function start(report: Report, signal: AbortSignal) {
   const context = new AudioContext();
   signal.addEventListener("abort", () => void context.close(), { once: true });
   await context.resume();
@@ -16,7 +14,7 @@ export async function start(
     track.addEventListener(
       "ended",
       () => {
-        if (!signal.aborted) report("Microphone interrupted", true);
+        if (!signal.aborted) report("Microphone interrupted", null);
       },
       { once: true },
     );
@@ -30,7 +28,8 @@ export async function start(
     }
     analyser.getFloatTimeDomainData(samples);
     const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
-    report(`${(20 * Math.log10(Math.max(1e-8, rms))).toFixed(1)} dBFS`);
+    const dBFS = 20 * Math.log10(Math.max(1e-8, rms));
+    report(`${dBFS.toFixed(1)} dBFS`, { dBFS });
   }, 150);
   signal.addEventListener("abort", () => clearInterval(timer), { once: true });
 }

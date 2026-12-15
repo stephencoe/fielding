@@ -1,3 +1,4 @@
+import { editor, library, snapshot } from "./captures";
 import "./style.css";
 import { available, type Feature, features, type Lab, labs } from "./core";
 
@@ -45,10 +46,12 @@ async function panel(lab: Lab) {
     out.textContent = "Required API unavailable here.";
     return;
   }
+  const update = editor(element("section"));
   const driver = await lab.load();
   if (!begin.isConnected) return;
   let controller: AbortController | undefined;
   function finish(message = "Stopped") {
+    update();
     controller?.abort();
     controller = undefined;
     begin.disabled = false;
@@ -59,21 +62,24 @@ async function panel(lab: Lab) {
   stop = () => finish();
   end.onclick = stop;
   begin.onclick = async () => {
+    const session = crypto.randomUUID();
+    update();
     controller = new AbortController();
     const { signal } = controller;
     begin.disabled = true;
     end.disabled = false;
     out.textContent = "Waiting for access or data…";
     try {
-      await driver.start((value, interrupted) => {
+      await driver.start((value, payload) => {
         if (signal.aborted) return;
-        if (interrupted) {
+        if (!payload) {
           finish(value);
           return;
         }
         results.set(lab.id, lab.selection ? "Device selected" : "Measured");
         if (lab.selection) finish(`Selected · ${value}`);
         else out.textContent = `Live · ${value}`;
+        update(snapshot(lab, session, payload));
       }, signal);
     } catch (error) {
       if (signal.aborted) return;
@@ -100,7 +106,7 @@ function render() {
   if (lab) return void panel(lab);
   if (route === "settings") {
     main.innerHTML =
-      "<h1>Settings</h1><section><h2>Appearance</h2><button>Toggle light / dark</button><p>Sensor readings last only for the current view. Manage site permissions in browser settings.</p></section>";
+      "<h1>Settings</h1><section><h2>Appearance</h2><button>Toggle light / dark</button><p>Saved readings stay in Captures until deleted. Manage site permissions in browser settings.</p></section>";
     element("button").onclick = () => {
       const theme =
         getComputedStyle(document.documentElement).colorScheme === "dark" ? "light" : "dark";
@@ -109,9 +115,7 @@ function render() {
         localStorage.setItem("fielding.theme", theme);
       } catch {}
     };
-  } else if (route === "captures")
-    main.innerHTML =
-      '<h1>Captures</h1><section><h2>No saved observations</h2><p>This release supports live inspection only. Leaving a lab clears its reading.</p><a href="#explore">Explore instruments →</a></section>';
+  } else if (route === "captures") library(main);
   else if (route === "capabilities") {
     main.innerHTML = `<h1>Capabilities</h1><p>API access alone cannot confirm hardware. Results reflect this visit.</p><section>${(
       Object.keys(features) as Feature[]

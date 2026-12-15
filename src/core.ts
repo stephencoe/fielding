@@ -1,3 +1,4 @@
+import type { Report } from "./captures.ts";
 export const features = {
   "Web Bluetooth": "bluetooth",
   "Web Audio": "AudioContext",
@@ -25,13 +26,12 @@ export type Lab = {
   optional: Feature[];
   permission: string;
   schema: string;
+  source: string;
+  validate: (data: Record<string, unknown>) => boolean;
   guidance: string;
   selection?: boolean;
   load: () => Promise<{
-    start: (
-      report: (value: string, interrupted?: boolean) => void,
-      signal: AbortSignal,
-    ) => Promise<void>;
+    start: (report: Report, signal: AbortSignal) => Promise<void>;
   }>;
 };
 export const labs: Lab[] = [
@@ -45,6 +45,9 @@ export const labs: Lab[] = [
     selection: true,
     guidance: "Selection only. No connection or GATT verification.",
     schema: "device/1",
+    source: "Bluetooth chooser",
+    validate: (p) =>
+      Object.keys(p).length === 1 && typeof p.name === "string" && p.name.length <= 512,
     load: () => import("./labs/bluetooth.ts"),
   },
   {
@@ -56,6 +59,12 @@ export const labs: Lab[] = [
     permission: "Microphone",
     guidance: "Relative level only. No recording or calibrated sound pressure.",
     schema: "level/1",
+    source: "Web Audio RMS",
+    validate: (p) =>
+      Object.keys(p).length === 1 &&
+      typeof p.dBFS === "number" &&
+      Number.isFinite(p.dBFS) &&
+      p.dBFS >= -160,
     load: () => import("./labs/audio.ts"),
   },
   {
@@ -67,6 +76,17 @@ export const labs: Lab[] = [
     permission: "Location",
     guidance: "Coordinates stay on this device.",
     schema: "fix/1",
+    source: "Browser geolocation",
+    validate: (p) =>
+      Object.keys(p).length === 4 &&
+      typeof p.latitude === "number" &&
+      Math.abs(p.latitude) <= 90 &&
+      typeof p.longitude === "number" &&
+      Math.abs(p.longitude) <= 180 &&
+      typeof p.accuracyM === "number" &&
+      Number.isFinite(p.accuracyM) &&
+      p.accuracyM >= 0 &&
+      (p.altitudeM === null || Number.isFinite(p.altitudeM)),
     load: () => import("./labs/geo.ts"),
   },
 ];

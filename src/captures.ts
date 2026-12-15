@@ -45,8 +45,12 @@ export function valid(v: unknown): v is Snapshot {
     return false;
   if (![v.name, v.tags, v.notes].every((x) => typeof x === "string" && x.length <= 1000))
     return false;
-  if (v.schema !== lab.schema) return validLegacy(v);
-  return v.provenance === lab.source && record(v.payload) && lab.validate(v.payload);
+  const definition =
+    v.schema === lab.schema
+      ? lab
+      : lab.additionalCaptures?.find((capture) => capture.schema === v.schema);
+  if (!definition) return validLegacy(v);
+  return v.provenance === definition.source && record(v.payload) && definition.validate(v.payload);
 }
 export function migrate(value: unknown) {
   if (
@@ -194,11 +198,15 @@ function card(item: Snapshot, refresh: () => void) {
   append("p", item.tags);
   append("p", item.notes);
   const raw = JSON.stringify(item, null, 2);
-  if (typeof item.payload.original === "string") {
+  const jsonField = labs
+    .find((l) => l.id === item.lab)
+    ?.additionalCaptures?.find((c) => c.schema === item.schema)?.jsonField;
+  const structured = item.payload[jsonField ?? "original"];
+  if (typeof structured === "string") {
     const original = document.createElement("details");
     original.innerHTML = "<summary>Inspect original record</summary>";
     const source = document.createElement("pre");
-    source.textContent = JSON.stringify(JSON.parse(item.payload.original), null, 2);
+    source.textContent = JSON.stringify(JSON.parse(structured), null, 2);
     original.append(source);
     el.append(original);
   }

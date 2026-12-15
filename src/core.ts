@@ -1,4 +1,5 @@
 import type { Report } from "./captures.ts";
+import { validObservation } from "./labs/observation-schema.ts";
 export const features = {
   "Web Bluetooth": "bluetooth",
   "Web Audio": "AudioContext",
@@ -30,6 +31,13 @@ export type Lab = {
   validate: (data: Record<string, unknown>) => boolean;
   guidance: string;
   selection?: boolean;
+  workbench?: string;
+  additionalCaptures?: {
+    schema: string;
+    source: string;
+    validate: Lab["validate"];
+    jsonField?: string;
+  }[];
   load: () => Promise<{
     start: (report: Report, signal: AbortSignal) => Promise<void>;
   }>;
@@ -38,12 +46,22 @@ export const labs: Lab[] = [
   {
     id: "bluetooth",
     title: "Bluetooth",
-    description: "Identify a nearby device using the browser chooser.",
+    description: "Explore nearby signals, saved devices and GATT services.",
+    workbench: "./bluetooth/",
+    additionalCaptures: [
+      {
+        schema: "bluetooth-evidence/1",
+        source: "Bluetooth workbench",
+        validate: validObservation,
+        jsonField: "evidence",
+      },
+    ],
     required: ["Web Bluetooth"],
     optional: [],
     permission: "Device selection",
     selection: true,
-    guidance: "Selection only. No connection or GATT verification.",
+    guidance:
+      "Start opens the chooser for a quick identification. Use the workbench for scanning and connections.",
     schema: "device/1",
     source: "Bluetooth chooser",
     validate: (p) =>

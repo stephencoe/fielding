@@ -130,6 +130,35 @@ test("mobile navigation, consent and cleanup", async (t) => {
   await upload();
   await page.getByText(/Import failed/).waitFor();
   assert.equal(await page.locator("section").count(), 1);
+  const profile = {
+    id: "synthetic",
+    label: "Test reader",
+    notes: "",
+    room: "Lab",
+    state: "ignored",
+    lastSeen: 1700000000000,
+    identity: [],
+  };
+  const catalogue = (devices) =>
+    page.locator('input[type="file"]').setInputFiles({
+      name: "catalogue.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ version: 4, devices })),
+    });
+  await catalogue([profile]);
+  await page.getByRole("heading", { name: "Test reader" }).waitFor();
+  await click("Inspect original record");
+  await page
+    .getByText(/"state": "ignored"/)
+    .first()
+    .waitFor();
+  await catalogue([{ ...profile, id: "another", label: "Rollback example" }, profile]);
+  await page.getByText(/Import failed/).waitFor();
+  await page.reload();
+  await page.getByText("Export CSV (2)").waitFor();
+  assert.equal(await page.getByText("Rollback example").count(), 0);
+  assert.deepEqual(await calls(), []);
+
   await click("Capabilities");
   await page.locator(".row").first().waitFor();
   assert.equal(await page.locator(".row").count(), 12);

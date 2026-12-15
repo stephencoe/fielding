@@ -1,4 +1,5 @@
 import { type Lab, labs } from "./core.ts";
+import { legacy, validLegacy } from "./legacy.ts";
 import { csv, replay, sessionLabel } from "./sessions.ts";
 
 export type Payload = Record<string, string | number | null>;
@@ -37,8 +38,6 @@ export function valid(v: unknown): v is Snapshot {
   const lab = labs.find((l) => l.id === v.lab);
   if (
     !lab ||
-    v.schema !== lab.schema ||
-    v.provenance !== lab.source ||
     typeof v.timestamp !== "string" ||
     !Number.isFinite(Date.parse(v.timestamp)) ||
     new Date(v.timestamp).toISOString() !== v.timestamp
@@ -46,7 +45,8 @@ export function valid(v: unknown): v is Snapshot {
     return false;
   if (![v.name, v.tags, v.notes].every((x) => typeof x === "string" && x.length <= 1000))
     return false;
-  return record(v.payload) && lab.validate(v.payload);
+  if (v.schema !== lab.schema) return validLegacy(v);
+  return v.provenance === lab.source && record(v.payload) && lab.validate(v.payload);
 }
 export function migrate(value: unknown) {
   if (
@@ -194,6 +194,14 @@ function card(item: Snapshot, refresh: () => void) {
   append("p", item.tags);
   append("p", item.notes);
   const raw = JSON.stringify(item, null, 2);
+  if (typeof item.payload.original === "string") {
+    const original = document.createElement("details");
+    original.innerHTML = "<summary>Inspect original record</summary>";
+    const source = document.createElement("pre");
+    source.textContent = JSON.stringify(JSON.parse(item.payload.original), null, 2);
+    original.append(source);
+    el.append(original);
+  }
   const details = document.createElement("details");
   details.innerHTML = "<summary>Inspect JSON</summary>";
   const pre = document.createElement("pre");
@@ -229,7 +237,7 @@ function card(item: Snapshot, refresh: () => void) {
 
 export function library(main: HTMLElement) {
   main.innerHTML =
-    '<h1>Captures</h1><p>Saved on this device. Exports may contain precise locations or device names.</p><label>Search captures<input type="search"></label><label>Filter by session<select></select></label><aside></aside><label>Import Fielding JSON<input type="file" accept=".json,.yaml"></label><p role="status"></p><div></div>';
+    '<h1>Captures</h1><p>Saved on this device. Exports may contain precise locations or device names.</p><label>Search captures<input type="search"></label><label>Filter by session<select></select></label><aside></aside><label>Import Fielding, Geo Lab surveys or BLE Lab catalogue<input type="file" accept=".json,.yaml,.yml"></label><p role="status"></p><div></div>';
   const [search, file] = main.querySelectorAll("input");
   const status = main.querySelector('[role="status"]') as HTMLElement;
   const list = main.querySelector("div") as HTMLElement;
@@ -278,22 +286,31 @@ export function library(main: HTMLElement) {
     if (!source) return;
     file.value = "";
     try {
-      if (source.size > 65536) throw Error("File too large");
-      const item = migrate(JSON.parse(await source.text()));
-      if (!valid(item)) throw Error("Unsupported");
+      if (source.size > 1048576) throw Error("File too large");
+      const parsed: unknown = JSON.parse((await source.text()).replace(/^---\s+/, ""));
+      const single = migrate(parsed);
+      const { items, scope } = valid(single)
+        ? { items: [single], scope: `${single.provenance} · ${single.timestamp}` }
+        : await legacy(parsed);
+      if (!items.every(valid)) throw Error("Invalid capture");
       if (
+        !file.isConnected ||
         !confirm(
-          `Import one ${item.lab} capture dated ${item.timestamp}? Source claims are unverified.`,
+          `Import ${items.length} record(s)?\n${scope}\nSource claims are unverified. A duplicate cancels the entire import.`,
         )
       )
         return;
-      await add(item);
+      await transaction("readwrite", (store) => {
+        for (const item of items) store.add(item);
+        return store.count();
+      });
       filter.value = "";
       search.value = "";
       status.textContent = "Imported";
       await refresh();
     } catch {
-      status.textContent = "Import failed. Check format, size (64 KiB), duplicates and storage.";
+      status.textContent =
+        "Import failed. Check format, size (1 MiB, up to 500 records), duplicates and storage.";
     }
   };
   void refresh();

@@ -94,7 +94,8 @@ export const labs: Lab[] = [
   {
     id: "geo",
     title: "Geo",
-    description: "Track position, horizontal accuracy and altitude.",
+    description: "Explore position, compass, surveys, terrain and sunlight.",
+    workbench: "./geo/",
     required: ["Geolocation"],
     optional: ["Device orientation", "Magnetometer"],
     permission: "Location",

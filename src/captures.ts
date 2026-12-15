@@ -109,7 +109,7 @@ function transaction<T>(
     };
   });
 }
-async function add(item: unknown) {
+export async function add(item: unknown) {
   if (!valid(item)) throw Error("Invalid capture");
   await transaction("readwrite", (s) => s.add(item));
 }

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Geo · Fielding</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong
+          ><svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 28 15 6l6 10 4-6 10 18H2Zm9 0 8-14m-4 8 5-2 5 8" /></svg
+          >Geo</strong
+        >
+        <a href="../#geo">← Fielding</a><a href="../#captures">Captures</a><nav></nav>
+        <span class="local"><span id="activity">Idle</span></span
+        ><button type="button" id="theme" aria-label="Toggle theme"></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="overview">
+        <div class="hero">
+          <canvas id="topo" aria-hidden="true"></canvas>
+          <div>
+            <small
+              ><b class="dot"></b><span id="status">Sensors idle</span></small
+            >
+            <h1>Device overview</h1>
+            <p>Explore your position, orientation and surroundings.</p>
+            <button type="button" class="primary" id="enable">
+              <i data-icon="target"></i>Enable sensors
+            </button>
+            <button type="button" id="help">
+              <i data-icon="info"></i>Permissions
+            </button>
+          </div>
+        </div>
+        <article id="permissions" hidden>
+          <h2>Sensor permissions</h2>
+          <p>
+            Use HTTPS and allow precise location and motion when prompted. Stop
+            sensors to end collection. Revoke access in site settings. Pressure
+            has no standard Chrome browser API.
+          </p>
+          <button type="button" id="locate">Start location</button>
+          <button type="button" id="orient">
+            Start motion &amp; orientation
+          </button>
+        </article>
+        <div class="grid">
+          <article>
+            <h2>
+              <i data-icon="pin"></i>Position
+              <span class="badge" id="gps"></span>
+            </h2>
+            <div id="coords" class="metrics"></div>
+            <div class="row">
+              <select id="duration" aria-label="Sampling duration">
+                <option value="15">15 seconds</option>
+                <option value="30" selected>30 seconds</option>
+                <option value="60">60 seconds</option>
+                <option value="120">120 seconds</option></select
+              ><button type="button" id="sample">
+                <i data-icon="play"></i>Start sampling
+              </button>
+            </div>
+            <details id="fixes">
+              <summary>Position details</summary>
+              <div id="stats"></div>
+              <button type="button" id="rawFix">Export fixes</button>
+              <p>Averaging cannot remove systematic GPS errors.</p>
+            </details>
+          </article>
+          <article>
+            <h2>
+              <i data-icon="compass"></i>Orientation
+              <a href="#compass">Open compass</a>
+            </h2>
+            <div class="orientation">
+              <div id="mini"></div>
+              <div id="summary"></div>
+            </div>
+          </article>
+        </div>
+        <article>
+          <h2>
+            <i data-icon="chip"></i>Sensor capabilities
+            <span id="available" class="badge"></span>
+          </h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Sensor</th>
+                <th>API</th>
+                <th>Permission</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="matrix"></tbody>
+          </table>
+          <p>
+            Atmospheric pressure is unavailable through standard Chrome APIs.
+          </p>
+        </article>
+      </section>
+      <section id="compass" hidden>
+        <h1>Compass</h1>
+        <div class="grid equal">
+          <article>
+            <div id="dial"></div>
+            <div id="bearing"></div>
+            <button type="button" class="start">Enable sensors</button>
+          </article>
+          <article>
+            <h2>Orientation details</h2>
+            <div id="angles"></div>
+            <p>
+              Hold the phone flat with the screen’s top edge pointing outward.
+              Move away from metal and magnets. Try a figure eight to
+              recalibrate. Relative readings have an arbitrary zero. GPS heading
+              describes movement only.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="survey" hidden>
+        <h1>Property survey</h1>
+        <div class="grid equal">
+          <article>
+            <h2>Capture a bearing</h2>
+            <p>
+              Point away from the building, perpendicular to the wall. Capture
+              uses up to three seconds of recent readings.
+            </p>
+            <div id="preview"></div>
+            <button type="button" class="start">Enable sensors</button>
+            <form id="capture">
+              <label
+                >Façade<select id="side">
+                  <option>Front</option>
+                  <option>Rear</option>
+                  <option>Left</option>
+                  <option>Right</option>
+                  <option>Custom</option>
+                </select></label
+              ><input
+                id="custom"
+                aria-label="Location name"
+                placeholder="Location name"
+                hidden
+                maxlength="80"
+              /><label>Notes<textarea id="notes"></textarea></label
+              ><button type="submit" class="primary" id="save">
+                Capture bearing
+              </button>
+              <button type="reset">Reset</button>
+            </form>
+          </article>
+          <article>
+            <h2>Saved bearings</h2>
+            <div id="rose"></div>
+            <div id="list"></div>
+          </article>
+        </div>
+      </section>
+      <section id="environment" hidden>
+        <h1>Environment</h1>
+        <article>
+          <h2>Observation point</h2>
+          <div class="row">
+            <label
+              >Latitude<input
+                type="number"
+                id="lat"
+                min="-90"
+                max="90"
+                step="any" /></label
+            ><label
+              >Longitude<input
+                type="number"
+                id="lon"
+                min="-180"
+                max="180"
+                step="any" /></label
+            ><button type="button" id="use">Use latest fix</button>
+          </div>
+          <p>
+            Enter coordinates or use a location fix. Solar calculations run
+            locally.
+          </p>
+        </article>
+        <div class="grid equal">
+          <article>
+            <h2>Solar explorer</h2>
+            <div class="row">
+              <input
+                type="datetime-local"
+                id="date"
+                aria-label="Local date and time"
+              /><button type="button" id="now">Now</button>
+            </div>
+            <div id="solar" style="margin-top: 20px"></div>
+            <p>
+              Times use your device time zone. Geometric exposure excludes
+              clouds, buildings and vegetation. Façade calculations assume
+              bearings aligned with true north. Other bearings are illustrative.
+            </p>
+          </article>
+          <article>
+            <h2>Terrain explorer</h2>
+            <p>
+              Open-Meteo uses the Copernicus GLO-90 surface model (EGM2008).
+              Browser altitude uses the WGS84 ellipsoid. Heights have different
+              reference systems.
+            </p>
+            <label
+              ><input type="checkbox" id="consent" />Allow sending the selected
+              coordinates and requested offsets to Open-Meteo</label
+            >
+            <div class="row">
+              <select id="radius" aria-label="Terrain survey radius">
+                <option value="0">Point only</option>
+                <option value="50">50 m</option>
+                <option value="100">100 m</option>
+                <option value="250">250 m</option>
+                <option value="500">500 m</option></select
+              ><button type="button" id="lookup">Look up elevation</button>
+            </div>
+            <div id="terrain"></div>
+            <p>
+              Lower surroundings may suggest openness. Model resolution limits
+              short profiles. Terrain alone cannot establish wind exposure.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="inspector" hidden>
+        <h1>Sensor inspector</h1>
+        <article>
+          <h2>Raw events</h2>
+          <button type="button" class="start">Enable sensors</button>
+          <button type="button" id="pause">Pause</button>
+          <button type="button" id="csv">Export CSV</button>
+          <p id="counts"></p>
+          <label>Latest 30 events <select id="filter"></select></label><pre id="events"></pre>
+          <details>
+            <summary>Units</summary>
+            <pre id="units"></pre>
+          </details>
+        </article>
+      </section>
+      <article id="data" hidden>
+        <h2>Local data</h2>
+        <p>
+          Exports include saved surveys and buffered events, which may contain
+          precise coordinates. Import restores surveys only.
+        </p>
+        <button type="button" id="json">JSON</button>
+        <button type="button" id="yaml">YAML</button>
+        <button type="button" id="copy">Copy JSON</button>
+        <button type="button" id="import">Import</button>
+        <button type="button" id="clear">Clear all data</button
+        ><input id="file" type="file" hidden />
+      </article>
+      <div id="notice" role="status"></div>
+    </main>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

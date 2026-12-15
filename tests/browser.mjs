@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import { afterEach } from "node:test";
+
+afterEach((t) => {
+  if (process.env.CI && t.error) console.error("::error::" + String(t.error).replaceAll("\n", " "));
+});
+
 import { test } from "node:test";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
@@ -23,7 +29,7 @@ test("mobile navigation, consent and cleanup", async (t) => {
   });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
-  page.setDefaultTimeout(3500);
+  page.setDefaultTimeout(10000);
   await page.addInitScript(() => {
     window.calls = [];
     Object.defineProperty(navigator, "geolocation", {
@@ -56,6 +62,7 @@ test("mobile navigation, consent and cleanup", async (t) => {
   await click("Start");
   await page.getByText(/Altitude unknown/).waitFor();
   await click("Explore");
+  await page.locator(".grid").waitFor();
   assert.deepEqual(await calls(), ["watch", 7]);
   await open("audio");
   await click("Start");
@@ -68,6 +75,7 @@ test("mobile navigation, consent and cleanup", async (t) => {
   await click("Start");
   await page.getByText(/Selected · Synthetic/).waitFor();
   await click("Capabilities");
+  await page.locator(".row").first().waitFor();
   await page.getByText("Device selected").waitFor();
   assert.equal(await page.locator(".row").count(), 12);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));

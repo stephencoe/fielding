@@ -744,3 +744,50 @@ main:focus {
 pre:empty {
   display: none;
 }
+
+#diagnosticResults button {
+  margin-right: 5px;
+}
+#diagnosticResults [data-status="successful"] {
+  color: light-dark(#006c58, #74dfc6);
+}
+#diagnosticResults [data-status="denied"],
+#diagnosticResults [data-status="failed"] {
+  color: light-dark(#984600, #ffb486);
+}
+#requirements {
+  font-size: 14px;
+  color: var(--muted);
+  padding-left: 22px;
+}
+#requirements li {
+  margin-bottom: 8px;
+}
+#runProgress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+#elapsed {
+  font: 14px monospace;
+}
+#currentStep {
+  color: var(--blue);
+}
+#suiteStop,
+#cancelRun {
+  color: light-dark(#984600, #ffb486);
+}
+#approval,
+#pickPath,
+#controllerForm,
+#physicalPanel {
+  padding: 10px;
+  border-left: 2px solid var(--blue);
+  background: var(--inset);
+}
+[data-panel="diagnostics"] h2 {
+  margin-top: 16px;
+}
+[inert] {
+  opacity: 0.6;
+}

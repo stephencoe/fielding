@@ -61,7 +61,7 @@
             <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M3 12h18" /></svg
           >Start scan</button
         ><button type="button" hidden id="stop" disabled>Stop scan</button>
-        <button type="button" id="disconnect" hidden>Disconnect</button>
+        <button type="button" id="suiteStop" hidden>Cancel diagnostics</button><button type="button" id="disconnect" hidden>Disconnect</button>
       </div>
     </header>
     <dialog id="transfer">
@@ -216,10 +216,89 @@
           <p id="frozen" role="status"></p>
         </details>
         <nav class="tabs" aria-label="Inspector">
-          <a href="#inspector">Matrix</a><a href="#gatt">GATT</a
+          <a href="#inspector">Matrix</a><a href="#diagnostics">Diagnostics</a><a href="#gatt">GATT</a
           ><a href="#profile">Profile</a><a href="#signal">Signal</a>
         </nav>
         <div data-panel="inspector" id="deviceMatrix"></div>
+        <section data-panel="diagnostics">
+          <h2>Guided diagnostics</h2>
+          <p>
+            Use a labelled profile to retain the last five reports. Unsaved
+            results last for this page only. Disconnect manual links first. A
+            scan can stay active for advertisement tests.
+          </p>
+          <div id="runOptions">
+            <label
+              >Test<select id="diagnosticTest">
+                <option value="all">Guided suite · nine tests</option>
+              </select></label
+            >
+            <ol id="requirements"></ol>
+            <label
+              >Observation window in seconds (1–120)<input
+                type="number"
+                id="seconds"
+                min="1"
+                max="120"
+                value="30"
+            /></label>
+            <label
+              ><input type="checkbox" id="authorised" />I own this device or
+              have permission to test it.</label
+            >
+            <button type="button" class="primary" id="runSuite">Run diagnostics</button>
+          </div>
+          <p role="status" id="diagnosticNotice"></p>
+          <progress
+            id="runProgress"
+            value="0"
+            max="1"
+            aria-label="Completed diagnostic steps"
+          ></progress>
+          <span id="elapsed"></span>
+          <p role="status" id="currentStep"></p>
+          <button type="button" id="cancelRun" hidden>Cancel diagnostics</button>
+          <form id="approval" hidden><p id="approvalText"></p>
+<button type="submit" id="proceed">Continue</button>
+<button type="submit" value="skip">Skip step</button></form>
+<form id="pickPath" hidden>
+            <label
+              >Choose characteristic<select id="diagnosticPath"></select></label
+            ><button type="submit">Use characteristic</button
+            ><button type="submit" value="skip">Skip test</button>
+          </form>
+          <div id="physicalPanel" hidden>
+            <label
+              >Physical action<input
+                id="physicalAction"
+                maxlength="160"
+                placeholder="Pressed remote button" /></label
+            ><button type="button" id="addAction">Mark action</button>
+          </div>
+          <form id="controllerForm" hidden>
+            <p>
+              Keep Fielding visible. Try a normal action using the manufacturer
+              app on another device or in split screen.
+            </p>
+            <label
+              >User-reported outcome<select id="controllerOutcome">
+                <option>Inconclusive</option>
+                <option>App worked</option>
+                <option>App failed</option>
+              </select></label
+            >
+            <label
+              >What happened?<input
+                id="controllerNote"
+                maxlength="240" /></label
+            ><button type="submit">Record report</button
+            ><button type="submit" value="skip">Skip test</button>
+          </form>
+          <h2>Diagnostic history</h2>
+          <label>Session<select id="sessionPick"></select></label>
+          <label>Compare with<select id="comparePick"></select></label>
+          <div id="diagnosticResults"></div>
+        </section>
         <section data-panel="gatt">
           <h2>Services & characteristics</h2>
           <p id="gattEmpty">Connect to inspect authorised services.</p>

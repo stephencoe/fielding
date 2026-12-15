@@ -217,6 +217,7 @@ label {
   margin: 16px 0;
 }
 input,
+select,
 textarea {
   display: block;
   max-width: 100%;
@@ -238,4 +239,16 @@ summary {
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.replay {
+  margin-block: 16px;
+  background: var(--card);
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.replay output {
+  font-size: 15px;
 }

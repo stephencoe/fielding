@@ -1,9 +1,11 @@
 import { type Lab, labs } from "./core.ts";
+import { csv, replay, sessionLabel } from "./sessions.ts";
 
 export type Payload = Record<string, string | number | null>;
 export type Report = (text: string, payload: Payload | null) => void;
-type Snapshot = {
-  version: 1;
+export type Snapshot = {
+  version: 2;
+  sessionName: string;
   id: string;
   session: string;
   lab: string;
@@ -22,8 +24,10 @@ function record(v: unknown): v is Record<string, unknown> {
 export function valid(v: unknown): v is Snapshot {
   if (
     !record(v) ||
-    Object.keys(v).length !== 11 ||
-    v.version !== 1 ||
+    Object.keys(v).length !== 12 ||
+    v.version !== 2 ||
+    typeof v.sessionName !== "string" ||
+    v.sessionName.length > 100 ||
     typeof v.id !== "string" ||
     !uuid.test(v.id) ||
     typeof v.session !== "string" ||
@@ -44,9 +48,21 @@ export function valid(v: unknown): v is Snapshot {
     return false;
   return record(v.payload) && lab.validate(v.payload);
 }
+export function migrate(value: unknown) {
+  if (
+    record(value) &&
+    value.version === 1 &&
+    Object.keys(value).length === 11 &&
+    !Object.hasOwn(value, "sessionName")
+  ) {
+    return { ...value, version: 2, sessionName: "" };
+  }
+  return value;
+}
 export function snapshot(lab: Lab, session: string, payload: Payload) {
   return {
-    version: 1 as const,
+    version: 2 as const,
+    sessionName: "",
     id: crypto.randomUUID(),
     session,
     lab: lab.id,
@@ -97,10 +113,28 @@ async function add(item: unknown) {
 export function editor(parent: HTMLElement) {
   const form = document.createElement("form");
   form.innerHTML =
-    '<label>Capture name<input name="title" maxlength="1000"></label><label>Tags<input name="tags" maxlength="1000"></label><label>Notes<textarea name="notes" maxlength="1000"></textarea></label><button>Save reading</button> <span role="status"></span>';
+    '<label>Save to session<select><option value="">New session for this run</option></select></label><label>Session name<input name="sessionName" maxlength="100"></label><label>Capture name<input name="title" maxlength="1000"></label><label>Tags<input name="tags" maxlength="1000"></label><label>Notes<textarea name="notes" maxlength="1000"></textarea></label><button>Save reading</button> <span role="status"></span>';
   form.hidden = true;
   parent.append(form);
   const status = form.querySelector("span") as HTMLElement;
+  const select = form.querySelector("select") as HTMLSelectElement;
+  const title = form.elements.namedItem("sessionName") as HTMLInputElement;
+  const sessions = new Map<string, Snapshot>();
+  function remember(item: Snapshot) {
+    if (sessions.has(item.session)) return;
+    sessions.set(item.session, item);
+    select.add(new Option(sessionLabel(item), item.session));
+  }
+  transaction("readonly", (s) => s.getAll())
+    .then((rows) => rows.map(migrate).filter(valid).forEach(remember))
+    .catch(() => {
+      status.textContent = "Cannot load sessions.";
+    });
+  select.onchange = () => {
+    const chosen = select.value || current?.session || "";
+    title.disabled = sessions.has(chosen);
+    title.value = sessions.get(chosen)?.sessionName ?? "";
+  };
   let current: Snapshot | undefined;
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -108,12 +142,19 @@ export function editor(parent: HTMLElement) {
     const fields = new FormData(form);
     const item = {
       ...current,
+      session: select.value || current.session,
+      sessionName: sessions.get(select.value || current.session)?.sessionName ?? title.value.trim(),
       name: String(fields.get("title")).trim() || current.name,
       tags: String(fields.get("tags")),
       notes: String(fields.get("notes")),
     };
     try {
       await add(item);
+      remember(item);
+      if (current?.session === item.session && !select.value) {
+        select.value = item.session;
+        title.disabled = true;
+      }
       status.textContent = "Saved on this device";
     } catch {
       status.textContent = "Unable to save. Check storage or duplicate readings.";
@@ -122,7 +163,12 @@ export function editor(parent: HTMLElement) {
   return (reading?: Snapshot) => {
     current = reading;
     form.hidden = !reading;
-    if (!reading) status.textContent = "";
+    if (!reading) {
+      status.textContent = "";
+      select.value = "";
+      title.value = "";
+      title.disabled = false;
+    }
   };
 }
 
@@ -144,6 +190,7 @@ function card(item: Snapshot, refresh: () => void) {
   }
   append("small", `${item.lab} · ${new Date(item.timestamp).toLocaleString()}`);
   append("h2", item.name);
+  append("p", sessionLabel(item));
   append("p", item.tags);
   append("p", item.notes);
   const raw = JSON.stringify(item, null, 2);
@@ -182,19 +229,41 @@ function card(item: Snapshot, refresh: () => void) {
 
 export function library(main: HTMLElement) {
   main.innerHTML =
-    '<h1>Captures</h1><p>Saved on this device. Exports may contain precise locations or device names.</p><label>Search captures<input type="search"></label><label>Import Fielding JSON<input type="file" accept=".json,.yaml"></label><p role="status"></p><div></div>';
+    '<h1>Captures</h1><p>Saved on this device. Exports may contain precise locations or device names.</p><label>Search captures<input type="search"></label><label>Filter by session<select></select></label><aside></aside><label>Import Fielding JSON<input type="file" accept=".json,.yaml"></label><p role="status"></p><div></div>';
   const [search, file] = main.querySelectorAll("input");
   const status = main.querySelector('[role="status"]') as HTMLElement;
   const list = main.querySelector("div") as HTMLElement;
+  const filter = main.querySelector("select") as HTMLSelectElement;
+  const tools = main.querySelector("aside") as HTMLElement;
   async function refresh() {
     try {
       const all: unknown[] = await transaction("readonly", (s) => s.getAll());
-      const items = all.filter(valid).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      const items = all
+        .map(migrate)
+        .filter(valid)
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
       if (items.length !== all.length) status.textContent = "Unsupported records hidden.";
+      const previous = filter.value;
+      const sessions = new Map(items.map((x) => [x.session, sessionLabel(x)]));
+      filter.replaceChildren(new Option("All sessions", ""));
+      for (const [id, label] of sessions) filter.add(new Option(label, id));
+      if (sessions.has(previous)) filter.value = previous;
+      filter.onchange = () => search.dispatchEvent(new Event("input"));
       search.oninput = () => {
-        const matches = items.filter((x) =>
-          JSON.stringify(x).toLowerCase().includes(search.value.toLowerCase()),
+        const matches = items.filter(
+          (x) =>
+            (!filter.value || x.session === filter.value) &&
+            JSON.stringify(x).toLowerCase().includes(search.value.toLowerCase()),
         );
+        tools.replaceChildren();
+        if (matches.length) {
+          const sorted = matches.slice().reverse();
+          const button = document.createElement("button");
+          button.textContent = `Export CSV (${matches.length})`;
+          button.onclick = () => download(csv(sorted), "fielding.csv");
+          tools.append(button);
+          if (filter.value) tools.append(replay(sorted));
+        }
         list.replaceChildren(...matches.map((item) => card(item, refresh)));
         if (!matches.length)
           list.textContent = items.length ? "No matches" : "No saved observations";
@@ -210,7 +279,7 @@ export function library(main: HTMLElement) {
     file.value = "";
     try {
       if (source.size > 65536) throw Error("File too large");
-      const item: unknown = JSON.parse(await source.text());
+      const item = migrate(JSON.parse(await source.text()));
       if (!valid(item)) throw Error("Unsupported");
       if (
         !confirm(
@@ -219,6 +288,7 @@ export function library(main: HTMLElement) {
       )
         return;
       await add(item);
+      filter.value = "";
       search.value = "";
       status.textContent = "Imported";
       await refresh();

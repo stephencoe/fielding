@@ -75,6 +75,7 @@ test("mobile navigation, consent and cleanup", async (t) => {
   await page.getByText(/Selected · Synthetic/).waitFor();
   await page.getByLabel("Capture name").fill("<b>Field trial</b>");
   await page.getByLabel("Tags").fill("garden");
+  await page.getByLabel("Session name").fill("Walk");
   await click("Save reading");
   await page.getByText("Saved on this device").waitFor();
   await click("Capabilities");
@@ -92,6 +93,30 @@ test("mobile navigation, consent and cleanup", async (t) => {
   const raw = await page.locator("pre").innerText();
   assert.equal(JSON.parse(raw).payload.name, "Synthetic beacon");
   page.on("dialog", (d) => d.accept());
+  const session = page.getByLabel("Filter by session");
+  await session.selectOption(JSON.parse(raw).session);
+  await page.getByText("Replay saved readings").waitFor();
+  assert.match(await page.locator(".replay pre").innerText(), /Synthetic beacon/);
+  const [download] = await Promise.all([page.waitForEvent("download"), click("Export CSV (1)")]);
+  assert.equal(download.suggestedFilename(), "fielding.csv");
+  await click("Explore");
+  await open("geo");
+  await click("Start");
+  await page.getByLabel("Save to session").selectOption(JSON.parse(raw).session);
+  await click("Save reading");
+  await page.getByText("Saved on this device").waitFor();
+  await click("Captures");
+  await session.selectOption(JSON.parse(raw).session);
+  const slider = page.getByLabel("Replay position");
+  await slider.press("End");
+  await page.getByText(/2 \/ 2 · Geo/).waitFor();
+  assert.match(await page.locator(".replay pre").innerText(), /latitude/);
+  await page
+    .locator("section")
+    .filter({ hasText: "latitude" })
+    .getByText("Delete", { exact: true })
+    .click();
+  await page.getByText("Export CSV (1)").waitFor();
   await click("Delete");
   await page.getByText("No saved observations").waitFor();
   const upload = () =>
@@ -121,7 +146,7 @@ test("capture schemas reject invalid or extra data", () => {
     const item = snapshot(lab, session, data[lab.id]);
     assert.ok(valid(item));
     for (const invalid of [
-      { version: 2 },
+      { version: 3 },
       { timestamp: "bad" },
       { session: "bad" },
       { payload: {} },

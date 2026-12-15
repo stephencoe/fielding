@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+import { labs } from "../src/core.ts";
+
+test("unique registration and drivers", async () => {
+  assert.equal(new Set(labs.map((l) => l.id)).size, 3);
+  for (const l of labs) {
+    assert.ok(l.schema && l.permission && l.required.length);
+    assert.equal(typeof (await l.load()).start, "function");
+  }
+});
+test("mobile navigation, consent and cleanup", async (t) => {
+  const server = await createServer({
+    base: "/fielding/",
+    server: { host: "127.0.0.1", port: 5198 },
+  });
+  await server.listen();
+  t.after(() => server.close());
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(3500);
+  await page.addInitScript(() => {
+    window.calls = [];
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition(fn) {
+          window.calls.push("watch");
+          fn({ coords: { latitude: 1, longitude: 2, accuracy: 5, altitude: null } });
+          return 7;
+        },
+        clearWatch(id) {
+          window.calls.push(id);
+        },
+      },
+    });
+    Object.defineProperty(navigator, "bluetooth", {
+      value: { requestDevice: async () => ({ name: "Synthetic beacon" }) },
+    });
+    navigator.mediaDevices.getUserMedia = () =>
+      new Promise((resolve) => {
+        window.grant = () =>
+          resolve({ getTracks: () => [{ stop: () => window.calls.push("released") }] });
+      });
+  });
+  await page.goto(server.resolvedUrls.local[0]);
+  const click = (name) => page.getByText(name, { exact: true }).first().click();
+  const open = (id) => page.locator(`a[href="#${id}"]`).click();
+  const calls = () => page.evaluate(() => window.calls);
+  await open("geo");
+  assert.deepEqual(await calls(), []);
+  await click("Start");
+  await page.getByText(/Altitude unknown/).waitFor();
+  await click("Explore");
+  assert.deepEqual(await calls(), ["watch", 7]);
+  await open("audio");
+  await click("Start");
+  await page.waitForFunction(() => !!window.grant);
+  await click("Explore");
+  await page.locator(".grid").waitFor();
+  await page.evaluate(() => window.grant());
+  assert.deepEqual(await calls(), ["watch", 7, "released"]);
+  await open("bluetooth");
+  await click("Start");
+  await page.getByText(/Selected · Synthetic/).waitFor();
+  await click("Capabilities");
+  await page.getByText("Device selected").waitFor();
+  assert.equal(await page.locator(".row").count(), 12);
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+});

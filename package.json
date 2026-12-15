@@ -1,0 +1,18 @@
+{
+  "name": "fielding",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --base=/fielding/",
+    "build": "vite build --base=/fielding/",
+    "check": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "node --test tests/*.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

@@ -1,4 +1,5 @@
 import type { Report } from "./captures.ts";
+import { level, validAnalysis } from "./labs/audio/dsp.ts";
 import { validObservation } from "./labs/observation-schema.ts";
 export const features = {
   "Web Bluetooth": "bluetooth",
@@ -39,7 +40,8 @@ export type Lab = {
     jsonField?: string;
   }[];
   load: () => Promise<{
-    start: (report: Report, signal: AbortSignal) => Promise<void>;
+    mount?: (panel: HTMLElement, setActive: (active: boolean) => void) => () => void;
+    start: (report: Report, signal: AbortSignal, panel: HTMLElement) => Promise<void>;
   }>;
 };
 export const labs: Lab[] = [
@@ -71,18 +73,22 @@ export const labs: Lab[] = [
   {
     id: "audio",
     title: "Audio",
-    description: "Measure relative microphone level in dBFS.",
+    description: "See waveforms, explore frequencies and generate test tones.",
     required: ["Web Audio", "Microphone"],
     optional: [],
-    permission: "Microphone",
-    guidance: "Relative level only. No recording or calibrated sound pressure.",
-    schema: "level/1",
-    source: "Web Audio RMS",
-    validate: (p) =>
-      Object.keys(p).length === 1 &&
-      typeof p.dBFS === "number" &&
-      Number.isFinite(p.dBFS) &&
-      p.dBFS >= -160,
+    permission: "Microphone for live analysis",
+    guidance:
+      "Start listens locally. Levels are relative dBFS, not calibrated sound pressure. No audio is saved.",
+    schema: "analysis/1",
+    source: "Web Audio analyser",
+    validate: validAnalysis,
+    additionalCaptures: [
+      {
+        schema: "level/1",
+        source: "Web Audio RMS",
+        validate: (p) => Object.keys(p).length === 1 && level(p),
+      },
+    ],
     load: () => import("./labs/audio.ts"),
   },
   {

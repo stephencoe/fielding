@@ -168,7 +168,7 @@ test("capture schemas reject invalid or extra data", () => {
   const session = crypto.randomUUID();
   const data = {
     geo: { latitude: 12, longitude: 20, accuracyM: 1, altitudeM: null },
-    audio: { dBFS: -23 },
+    audio: { dBFS: -23, dominantHz: 375, sampleRateHz: 48000, fftSize: 4096 },
     bluetooth: { name: "Test" },
   };
   for (const lab of labs) {
